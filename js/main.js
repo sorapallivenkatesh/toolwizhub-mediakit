@@ -8,6 +8,7 @@ import imgCompose from './img-compose.js';
 import imgGenerate from './img-generate.js';
 import audioCat from './audio.js';
 import videoCat from './video.js';
+import pipelineCat from './pipeline.js';
 
 // Compose the Image category from its sub-modules (each carries a `group`).
 const IMAGE_MODULES = [imgTransform, imageConvert, imgFormat, imgAdjust, imgCompose, imgGenerate];
@@ -16,9 +17,10 @@ const imageCat = {
   tools: IMAGE_MODULES.flatMap((m) => m.tools.map((t) => ({ ...t, group: m.group }))),
 };
 
-const CATS = [imageCat, audioCat, videoCat];
+const CATS = [imageCat, audioCat, videoCat];      // normal category tabs
+const ALL = [...CATS, pipelineCat];               // includes the standalone Pipeline
 const findTool = (catId, toolId) => {
-  const cat = CATS.find((c) => c.id === catId);
+  const cat = ALL.find((c) => c.id === catId);
   return cat && { cat, tool: cat.tools.find((t) => t.id === toolId) || cat.tools[0] };
 };
 
@@ -58,9 +60,16 @@ function selectTool(catId, toolId) {
   const found = findTool(catId, toolId);
   if (!found) return;
   const { cat, tool } = found;
-  document.querySelectorAll('.cat-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.cat === cat.id));
-  if ($('#tool-pills').dataset.cat !== cat.id) { renderPills(cat.id); $('#tool-pills').dataset.cat = cat.id; }
-  document.querySelectorAll('.pill').forEach((a) => a.classList.toggle('is-active', a.dataset.key === `${cat.id}/${tool.id}`));
+  const isPipeline = cat.id === 'pipeline';
+  const launch = $('#pipeline-launch');
+  if (launch) launch.classList.toggle('is-active', isPipeline);
+  document.querySelectorAll('.cat-tab').forEach((b) => b.classList.toggle('is-active', !isPipeline && b.dataset.cat === cat.id));
+  const pills = $('#tool-pills');
+  pills.hidden = isPipeline;
+  if (!isPipeline) {
+    if (pills.dataset.cat !== cat.id) { renderPills(cat.id); pills.dataset.cat = cat.id; }
+    document.querySelectorAll('.pill').forEach((a) => a.classList.toggle('is-active', a.dataset.key === `${cat.id}/${tool.id}`));
+  }
   $('#tool-title').textContent = tool.label;
   $('#tool-cat').textContent = `${cat.icon} ${cat.label}${tool.group ? ' · ' + tool.group : ''}`;
   $('#tool-desc').textContent = tool.desc;
@@ -82,6 +91,8 @@ function route() {
 function init() {
   dismissSplash();
   buildTabs();
+  const launch = $('#pipeline-launch');
+  if (launch) launch.addEventListener('click', () => { if (!location.hash.startsWith('#pipeline')) location.hash = '#pipeline/build'; });
   window.addEventListener('hashchange', route);
   route();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

@@ -2,12 +2,13 @@
 // small audio encoder so image/audio tools work offline. The FFmpeg core
 // (~24 MB, local) is NOT precached — it is fetched on first video use, then
 // runtime-cached by the fetch handler below.
-const CACHE = "mediakit-v2";
+const CACHE = "mediakit-v3";
 const CORE = [
   "./", "index.html", "css/styles.css",
   "js/main.js", "js/util.js", "js/audio.js", "js/video.js",
   "js/img-core.js", "js/image.js", "js/img-transform.js", "js/img-format.js",
   "js/img-adjust.js", "js/img-compose.js", "js/img-generate.js",
+  "js/ffcore.js", "js/ops.js", "js/pipeline.js",
   "lib/lame.min.js", "lib/ffmpeg.min.js",
   "manifest.webmanifest",
   "assets/logo-icon.webp", "assets/logo-full.webp", "assets/logo-horizontal.webp", "assets/favicon.webp",
