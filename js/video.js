@@ -4,7 +4,7 @@
  * the browser. Single-thread build — no special host headers required.
  */
 
-import { el, dropzone, field, button, select, statusLine, humanSize, downloadBlob, stripExt, loadScript } from './util.js';
+import { el, dropzone, field, button, select, statusLine, humanSize, downloadBlob, stripExt, loadScript, resultArea } from './util.js';
 
 // ffmpeg.wasm 0.11 — local single-thread core (no COOP/COEP, fully offline).
 let ff = null, loading = null, curStatus = null;
@@ -53,11 +53,12 @@ function mimeFor(ext) {
 function singleInputTool(mount, { accept, label, controls, build, outLabel }) {
   let file = null, vname = null;
   const status = statusLine();
+  const out = resultArea();
   const info = el('div', { class: 'file-list' });
   const zone = dropzone({
     accept, label,
     onFiles: (fs) => {
-      file = fs[0]; vname = 'in.' + extOf(file.name);
+      file = fs[0]; vname = 'in.' + extOf(file.name); out.clear();
       info.innerHTML = '';
       info.append(el('div', { class: 'file-row' }, [el('span', { class: 'file-row__name' }, file.name), el('span', { class: 'file-row__meta' }, humanSize(file.size))]));
       status.clear();
@@ -66,14 +67,14 @@ function singleInputTool(mount, { accept, label, controls, build, outLabel }) {
   async function run() {
     if (!file) { status.error('Add a video file.'); return; }
     try {
-      const { args, out } = build(vname);
-      const blob = await runFFmpeg([{ vname, file }], args, out, status);
-      downloadBlob(blob, `${stripExt(file.name)}-${outLabel}.${extOf(out)}`);
-      status.set(`Done — ${humanSize(blob.size)} saved.`);
+      const { args, out: outFile } = build(vname);
+      const blob = await runFFmpeg([{ vname, file }], args, outFile, status);
+      out.show(blob, `${stripExt(file.name)}-${outLabel}.${extOf(outFile)}`);
+      status.set(`Done — ${humanSize(blob.size)}. Preview below.`);
     } catch (e) { status.error('FFmpeg error: ' + (e.message || e)); }
   }
   mount.append(zone, info, el('div', { class: 'controls' }, controls.fields),
-    el('div', { class: 'actions' }, [button(controls.action, { primary: true, onclick: run })]), status.node);
+    el('div', { class: 'actions' }, [button(controls.action, { primary: true, onclick: run })]), status.node, out.node);
   return { runRef: run };
 }
 
@@ -168,6 +169,7 @@ function gifTool(mount) {
 function joinTool(mount) {
   let files = [];
   const status = statusLine();
+  const out = resultArea();
   const listEl = el('div', { class: 'file-list' });
   const refresh = () => { listEl.innerHTML = ''; files.forEach((f, i) => listEl.append(el('div', { class: 'file-row' }, [el('span', { class: 'file-row__name' }, `${i + 1}. ${f.name}`), el('span', { class: 'file-row__meta' }, humanSize(f.size))]))); };
   const zone = dropzone({ accept: 'video/*', multiple: true, label: 'Drop videos to join (same format works best)', onFiles: (fs) => { files = files.concat(fs); refresh(); status.clear(); } });
@@ -184,11 +186,11 @@ function joinTool(mount) {
       const data = inst.FS('readFile', 'out.mp4');
       for (const n of names) { try { inst.FS('unlink', n); } catch (e) {} }
       status.progress(null);
-      downloadBlob(new Blob([data.buffer], { type: 'video/mp4' }), 'joined.mp4');
-      status.set('Joined ' + files.length + ' videos.');
+      out.show(new Blob([data.buffer], { type: 'video/mp4' }), 'joined.mp4');
+      status.set('Joined ' + files.length + ' videos. Preview below.');
     } catch (e) { status.error('FFmpeg error (try same format/codec for all): ' + (e.message || e)); }
   }
-  mount.append(zone, listEl, el('div', { class: 'actions' }, [button('Join & download', { primary: true, onclick: run }), button('Clear', { onclick: () => { files = []; refresh(); } })]), status.node);
+  mount.append(zone, listEl, el('div', { class: 'actions' }, [button('Join', { primary: true, onclick: run }), button('Clear', { onclick: () => { files = []; refresh(); out.clear(); } })]), status.node, out.node);
 }
 
 export default {

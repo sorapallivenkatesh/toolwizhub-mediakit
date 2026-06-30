@@ -71,24 +71,9 @@ export async function encodeToTarget(cv, fmt, targetBytes) {
   return best;
 }
 
-/** A reusable output area: preview thumbnail + size + download button. */
-export function resultArea() {
-  const node = el('div', { class: 'result', hidden: 'hidden' });
-  return {
-    node,
-    show(blob, filename) {
-      node.hidden = false; node.innerHTML = '';
-      const url = URL.createObjectURL(blob);
-      const isImg = blob.type.startsWith('image/') && blob.type !== 'image/x-icon';
-      node.append(
-        isImg ? el('img', { class: 'result__img', src: url }) : el('div', { class: 'result__file' }, '📄 ' + filename),
-        el('div', { class: 'result__meta' }, `${filename} · ${humanSize(blob.size)}`),
-        button('Download', { primary: true, onclick: () => downloadBlob(blob, filename) }),
-      );
-    },
-    clear() { node.hidden = true; node.innerHTML = ''; },
-  };
-}
+/* Output area (preview + download) lives in util.js so audio/video share it. */
+export { resultArea } from './util.js';
+import { resultArea } from './util.js';
 
 /* Generic "drop one image → set options → run → preview+download" scaffold.
  * opts: { accept?, label?, fields:[{label,control,hint}], action, run(img,status)->{blob,name} }

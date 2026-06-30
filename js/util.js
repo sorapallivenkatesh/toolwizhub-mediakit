@@ -135,6 +135,44 @@ export function statusLine() {
   };
 }
 
+/* Result area: shows a PREVIEW (image / audio / video / file) and a Download
+ * button — the output is never auto-downloaded, only after the user clicks.
+ * `showMany` handles batch output with per-file + "Download all". */
+export function resultArea() {
+  const node = el('div', { class: 'result', hidden: 'hidden' });
+  const previewFor = (blob, filename, url) => {
+    if (blob.type.startsWith('image/') && blob.type !== 'image/x-icon') return el('img', { class: 'result__img', src: url });
+    if (blob.type.startsWith('audio/')) return el('audio', { class: 'result__media', controls: 'controls', src: url });
+    if (blob.type.startsWith('video/')) return el('video', { class: 'result__media', controls: 'controls', src: url });
+    return el('div', { class: 'result__file' }, '📄 ' + filename);
+  };
+  return {
+    node,
+    show(blob, filename) {
+      node.hidden = false; node.innerHTML = '';
+      const url = URL.createObjectURL(blob);
+      node.append(
+        el('div', { class: 'result__head' }, '✓ Preview'),
+        previewFor(blob, filename, url),
+        el('div', { class: 'result__meta' }, `${filename} · ${humanSize(blob.size)}`),
+        button('⬇ Download', { primary: true, onclick: () => downloadBlob(blob, filename) }),
+      );
+    },
+    showMany(items) {
+      node.hidden = false; node.innerHTML = '';
+      node.append(el('div', { class: 'result__head' }, `✓ ${items.length} file(s) ready`));
+      const list = el('div', { class: 'file-list' });
+      items.forEach((it) => list.append(el('div', { class: 'file-row' }, [
+        el('span', { class: 'file-row__name' }, it.name),
+        el('span', { class: 'file-row__meta' }, humanSize(it.blob.size)),
+        button('⬇', { onclick: () => downloadBlob(it.blob, it.name) }),
+      ])));
+      node.append(list, button(`⬇ Download all (${items.length})`, { primary: true, onclick: () => items.forEach((it, i) => setTimeout(() => downloadBlob(it.blob, it.name), i * 250)) }));
+    },
+    clear() { node.hidden = true; node.innerHTML = ''; },
+  };
+}
+
 // Load a classic (non-module) script once, resolving when ready.
 const loaded = {};
 export function loadScript(src) {

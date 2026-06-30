@@ -1,6 +1,6 @@
 /* ░░░ image.js — Convert/Resize/Compress + Crop (Image · Convert group) ░░░ */
 import { $, el, dropzone, field, button, select, statusLine, humanSize, downloadBlob, stripExt } from './util.js';
-import { decode, canvas, encode, encodeToTarget, extFor } from './img-core.js';
+import { decode, canvas, encode, encodeToTarget, extFor, resultArea } from './img-core.js';
 
 const FMTS = [{ value: 'jpeg', label: 'JPEG' }, { value: 'png', label: 'PNG' }, { value: 'webp', label: 'WebP' },
   { value: 'avif', label: 'AVIF' }, { value: 'bmp', label: 'BMP' }, { value: 'ico', label: 'ICO' }];
@@ -22,6 +22,7 @@ function paint(src, { width, height, rotate = 0, flipH = false, flipV = false })
 function convertTool(mount) {
   let files = [];
   const status = statusLine();
+  const out = resultArea();
   const listEl = el('div', { class: 'file-list' });
   const fmt = select(FMTS, 'jpeg');
   const mode = select([{ value: 'none', label: 'Keep size' }, { value: 'dim', label: 'By dimensions' }, { value: 'pct', label: 'By percentage' }, { value: 'target', label: 'Target file size' }], 'none');
@@ -56,7 +57,8 @@ function convertTool(mount) {
   async function run() {
     if (!files.length) { status.error('Add at least one image.'); return; }
     const format = fmt.value, q = +quality.value / 100, m = mode.value;
-    status.clear();
+    status.clear(); out.clear();
+    const results = [];
     for (let i = 0; i < files.length; i++) {
       status.set(`Processing ${i + 1}/${files.length}…`); status.progress(i / files.length);
       const src = await decode(files[i]);
@@ -69,10 +71,11 @@ function convertTool(mount) {
       const blob = (m === 'target' && (format === 'jpeg' || format === 'webp'))
         ? await encodeToTarget(c, format, +targetKB.value * 1024)
         : await encode(c, format, q);
-      downloadBlob(blob, `${stripExt(files[i].name)}.${extFor(format)}`);
+      results.push({ blob, name: `${stripExt(files[i].name)}.${extFor(format)}` });
       if (src.close) src.close();
     }
-    status.progress(null); status.set(`Done — ${files.length} file(s) saved.`);
+    status.progress(null); status.set(`Done — ${results.length} file(s). Preview below.`);
+    if (results.length === 1) out.show(results[0].blob, results[0].name); else out.showMany(results);
   }
 
   mount.append(zone, listEl,
@@ -82,8 +85,8 @@ function convertTool(mount) {
       field('Quality', el('span', { class: 'range-wrap' }, [quality, qVal]), 'JPEG / WebP / AVIF'),
       field('Rotate', rotate), field('Flip H', flipH), field('Flip V', flipV),
     ]),
-    el('div', { class: 'actions' }, [button('Convert & download', { primary: true, onclick: run })]),
-    status.node);
+    el('div', { class: 'actions' }, [button('Convert', { primary: true, onclick: run })]),
+    status.node, out.node);
   syncMode();
 }
 
@@ -92,6 +95,7 @@ const ASPECTS = [{ value: '0', label: 'Free' }, { value: '1', label: '1:1' }, { 
 function cropTool(mount) {
   let src = null, scale = 1, box = null, drag = null;
   const status = statusLine();
+  const out = resultArea();
   const fmt = select([{ value: 'png', label: 'PNG' }, { value: 'jpeg', label: 'JPEG' }, { value: 'webp', label: 'WebP' }], 'png');
   const aspect = select(ASPECTS, '0');
   const circle = el('input', { type: 'checkbox' });
@@ -123,13 +127,13 @@ function cropTool(mount) {
     if (circle.checked) { ctx.beginPath(); ctx.ellipse(cw / 2, ch / 2, cw / 2, ch / 2, 0, 0, Math.PI * 2); ctx.clip(); }
     ctx.drawImage(src, box.x / scale, box.y / scale, cw, ch, 0, 0, cw, ch);
     const f = circle.checked ? 'png' : fmt.value;
-    downloadBlob(await encode(c, f, 0.92), `cropped.${extFor(f)}`);
-    status.set(`Cropped ${cw}×${ch}, saved.`);
+    out.show(await encode(c, f, 0.92), `cropped.${extFor(f)}`);
+    status.set(`Cropped ${cw}×${ch}. Preview below.`);
   }
 
   mount.append(zone, stage,
     el('div', { class: 'controls' }, [field('Aspect ratio', aspect), field('Circle crop', circle, 'exports PNG'), field('Format', fmt)]),
-    el('div', { class: 'actions' }, [button('Crop & download', { primary: true, onclick: run })]), status.node);
+    el('div', { class: 'actions' }, [button('Crop', { primary: true, onclick: run })]), status.node, out.node);
 }
 
 export default {

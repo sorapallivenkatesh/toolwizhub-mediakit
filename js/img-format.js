@@ -41,20 +41,22 @@ function svgRasterTool(mount) {
 
 /* ── HEIC → JPG/PNG ────────────────────────────────────────── */
 function heicTool(mount) {
-  let files = []; const status = statusLine(), listEl = el('div', { class: 'file-list' });
+  let files = []; const status = statusLine(), out = resultArea(), listEl = el('div', { class: 'file-list' });
   const fmt = select([{ value: 'image/jpeg', label: 'JPEG' }, { value: 'image/png', label: 'PNG' }], 'image/jpeg');
-  const zone = dropzone({ accept: '.heic,.heif,image/heic,image/heif', multiple: true, label: 'Drop HEIC/HEIF photos (iPhone)', onFiles: (fs) => { files = fs; listEl.innerHTML = ''; fs.forEach((f) => listEl.append(el('div', { class: 'file-row' }, [el('span', { class: 'file-row__name' }, f.name)]))); status.clear(); } });
+  const zone = dropzone({ accept: '.heic,.heif,image/heic,image/heif', multiple: true, label: 'Drop HEIC/HEIF photos (iPhone)', onFiles: (fs) => { files = fs; listEl.innerHTML = ''; fs.forEach((f) => listEl.append(el('div', { class: 'file-row' }, [el('span', { class: 'file-row__name' }, f.name)]))); status.clear(); out.clear(); } });
   async function run() {
     if (!files.length) { status.error('Add HEIC files.'); return; }
-    status.set('Loading HEIC decoder…'); await loadScript('lib/heic2any.min.js');
+    status.set('Loading HEIC decoder…'); await loadScript('lib/heic2any.min.js'); out.clear();
+    const results = [];
     for (let i = 0; i < files.length; i++) {
       status.set(`Converting ${i + 1}/${files.length}…`); status.progress(i / files.length);
-      try { const blob = await window.heic2any({ blob: files[i], toType: fmt.value, quality: 0.9 }); downloadBlob(Array.isArray(blob) ? blob[0] : blob, `${stripExt(files[i].name)}.${fmt.value === 'image/png' ? 'png' : 'jpg'}`); }
+      try { const blob = await window.heic2any({ blob: files[i], toType: fmt.value, quality: 0.9 }); results.push({ blob: Array.isArray(blob) ? blob[0] : blob, name: `${stripExt(files[i].name)}.${fmt.value === 'image/png' ? 'png' : 'jpg'}` }); }
       catch (e) { status.error('Failed on ' + files[i].name + ': ' + (e.message || e)); return; }
     }
-    status.progress(null); status.set(`Done — ${files.length} file(s).`);
+    status.progress(null); status.set(`Done — ${results.length} file(s). Preview below.`);
+    if (results.length === 1) out.show(results[0].blob, results[0].name); else out.showMany(results);
   }
-  mount.append(zone, listEl, el('div', { class: 'controls' }, [field('Output', fmt)]), el('div', { class: 'actions' }, [button('Convert & download', { primary: true, onclick: run })]), status.node);
+  mount.append(zone, listEl, el('div', { class: 'controls' }, [field('Output', fmt)]), el('div', { class: 'actions' }, [button('Convert', { primary: true, onclick: run })]), status.node, out.node);
 }
 
 /* ── Raster → SVG (vectorize) ──────────────────────────────── */
@@ -107,45 +109,50 @@ function toPdfTool(mount) {
 
 /* ── PDF → images ──────────────────────────────────────────── */
 function fromPdfTool(mount) {
-  let file = null; const status = statusLine();
+  let file = null; const status = statusLine(), out = resultArea();
   const scale = num(2, { min: '0.5', step: '0.5' });
-  const zone = dropzone({ accept: 'application/pdf,.pdf', label: 'Drop a PDF to export pages as PNG', onFiles: (fs) => { file = fs[0]; status.clear(); } });
+  const zone = dropzone({ accept: 'application/pdf,.pdf', label: 'Drop a PDF to export pages as PNG', onFiles: (fs) => { file = fs[0]; status.clear(); out.clear(); } });
   async function run() {
     if (!file) { status.error('Add a PDF.'); return; }
-    status.set('Loading PDF engine…'); await loadScript('lib/pdf.min.js');
+    status.set('Loading PDF engine…'); await loadScript('lib/pdf.min.js'); out.clear();
     const pdfjs = window.pdfjsLib; pdfjs.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
     const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const results = [];
     for (let p = 1; p <= doc.numPages; p++) {
       status.set(`Rendering page ${p}/${doc.numPages}…`); status.progress((p - 1) / doc.numPages);
       const page = await doc.getPage(p); const vp = page.getViewport({ scale: +scale.value });
       const c = canvas(vp.width, vp.height); await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-      downloadBlob(await encode(c, 'png'), `${stripExt(file.name)}-p${p}.png`);
+      results.push({ blob: await encode(c, 'png'), name: `${stripExt(file.name)}-p${p}.png` });
     }
-    status.progress(null); status.set(`Exported ${doc.numPages} page(s).`);
+    status.progress(null); status.set(`Exported ${results.length} page(s). Preview below.`);
+    if (results.length === 1) out.show(results[0].blob, results[0].name); else out.showMany(results);
   }
-  mount.append(zone, el('div', { class: 'controls' }, [field('Scale ×', scale)]), el('div', { class: 'actions' }, [button('Export pages', { primary: true, onclick: run })]), status.node);
+  mount.append(zone, el('div', { class: 'controls' }, [field('Scale ×', scale)]), el('div', { class: 'actions' }, [button('Export pages', { primary: true, onclick: run })]), status.node, out.node);
 }
 
 /* ── Animated GIF → frames ─────────────────────────────────── */
 function gifFramesTool(mount) {
-  let file = null; const status = statusLine();
-  const zone = dropzone({ accept: 'image/gif,.gif', label: 'Drop an animated GIF to split into frames', onFiles: (fs) => { file = fs[0]; status.clear(); } });
+  let file = null; const status = statusLine(), out = resultArea();
+  const zone = dropzone({ accept: 'image/gif,.gif', label: 'Drop an animated GIF to split into frames', onFiles: (fs) => { file = fs[0]; status.clear(); out.clear(); } });
   async function run() {
     if (!file) { status.error('Add a GIF.'); return; }
     if (!('ImageDecoder' in window)) { status.error('Your browser lacks ImageDecoder; try Chrome/Edge.'); return; }
+    out.clear();
     const dec = new window.ImageDecoder({ data: await file.arrayBuffer(), type: 'image/gif' });
     await dec.tracks.ready;
     const n = dec.tracks.selectedTrack.frameCount || 1;
+    const results = [];
     for (let i = 0; i < n; i++) {
       status.set(`Frame ${i + 1}/${n}…`); status.progress(i / n);
       const { image } = await dec.decode({ frameIndex: i });
       const c = canvas(image.displayWidth, image.displayHeight); c.getContext('2d').drawImage(image, 0, 0);
-      downloadBlob(await encode(c, 'png'), `${stripExt(file.name)}-frame${String(i + 1).padStart(3, '0')}.png`);
+      results.push({ blob: await encode(c, 'png'), name: `${stripExt(file.name)}-frame${String(i + 1).padStart(3, '0')}.png` });
       image.close();
     }
-    status.progress(null); status.set(`Saved ${n} frame(s).`);
+    status.progress(null); status.set(`Split into ${n} frame(s). Preview below.`);
+    if (results.length === 1) out.show(results[0].blob, results[0].name); else out.showMany(results);
   }
-  mount.append(zone, el('div', { class: 'actions' }, [button('Split frames', { primary: true, onclick: run })]), status.node);
+  mount.append(zone, el('div', { class: 'actions' }, [button('Split frames', { primary: true, onclick: run })]), status.node, out.node);
 }
 
 /* ── Frames → animated GIF ─────────────────────────────────── */

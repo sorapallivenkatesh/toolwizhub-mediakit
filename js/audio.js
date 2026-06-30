@@ -3,7 +3,7 @@
  * AudioContext rate, so buffers concatenate cleanly. 100% local.
  */
 
-import { el, dropzone, field, button, select, statusLine, humanSize, downloadBlob, stripExt, loadScript } from './util.js';
+import { el, dropzone, field, button, select, statusLine, humanSize, downloadBlob, stripExt, loadScript, resultArea } from './util.js';
 
 let ctx;
 const audioCtx = () => (ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)()));
@@ -97,6 +97,7 @@ const kbpsSel = () => select([{ value: '320', label: '320 kbps' }, { value: '256
 function trimTool(mount) {
   let buf = null, name = 'audio';
   const status = statusLine();
+  const out = resultArea();
   const preview = el('audio', { controls: 'controls', class: 'audio-prev' });
   const start = el('input', { class: 'inp', type: 'number', min: '0', step: '0.1', value: '0' });
   const end = el('input', { class: 'inp', type: 'number', min: '0', step: '0.1', value: '0' });
@@ -120,10 +121,10 @@ function trimTool(mount) {
     if (!buf) { status.error('Add an audio file.'); return; }
     await lamReady();
     status.set('Encoding…');
-    const out = sliceBuffer(buf, +start.value, +end.value, +fin.value, +fout.value);
-    const blob = encode(out, fmt.value, +kbps.value);
-    downloadBlob(blob, `${name}-trim.${fmt.value}`);
-    status.set(`Saved ${fmtTime(out.length / out.sampleRate)} clip (${humanSize(blob.size)}).`);
+    const clip = sliceBuffer(buf, +start.value, +end.value, +fin.value, +fout.value);
+    const blob = encode(clip, fmt.value, +kbps.value);
+    out.show(blob, `${name}-trim.${fmt.value}`);
+    status.set(`Trimmed ${fmtTime(clip.length / clip.sampleRate)} (${humanSize(blob.size)}). Preview below.`);
   }
 
   mount.append(zone, preview,
@@ -132,14 +133,15 @@ function trimTool(mount) {
       field('Fade in (sec)', fin), field('Fade out (sec)', fout),
       field('Format', fmt), field('MP3 bitrate', kbps),
     ]),
-    el('div', { class: 'actions' }, [button('Trim & download', { primary: true, onclick: run })]),
-    status.node);
+    el('div', { class: 'actions' }, [button('Trim', { primary: true, onclick: run })]),
+    status.node, out.node);
 }
 
 /* ── Join / Merge ──────────────────────────────────────────── */
 function joinTool(mount) {
   let items = [];
   const status = statusLine();
+  const out = resultArea();
   const listEl = el('div', { class: 'file-list' });
   const fmt = fmtSel(), kbps = kbpsSel();
 
@@ -165,20 +167,21 @@ function joinTool(mount) {
     status.set('Joining & encoding…');
     const merged = concat(items.map((i) => i.buf));
     const blob = encode(merged, fmt.value, +kbps.value);
-    downloadBlob(blob, `joined.${fmt.value}`);
-    status.set(`Joined ${items.length} clips → ${fmtTime(merged.length / merged.sampleRate)} (${humanSize(blob.size)}).`);
+    out.show(blob, `joined.${fmt.value}`);
+    status.set(`Joined ${items.length} clips → ${fmtTime(merged.length / merged.sampleRate)} (${humanSize(blob.size)}). Preview below.`);
   }
 
   mount.append(zone, listEl,
     el('div', { class: 'controls' }, [field('Format', fmt), field('MP3 bitrate', kbps)]),
-    el('div', { class: 'actions' }, [button('Join & download', { primary: true, onclick: run }), button('Clear', { onclick: () => { items = []; refresh(); } })]),
-    status.node);
+    el('div', { class: 'actions' }, [button('Join', { primary: true, onclick: run }), button('Clear', { onclick: () => { items = []; refresh(); out.clear(); } })]),
+    status.node, out.node);
 }
 
 /* ── Convert (batch) ───────────────────────────────────────── */
 function convertTool(mount) {
   let files = [];
   const status = statusLine();
+  const out = resultArea();
   const listEl = el('div', { class: 'file-list' });
   const fmt = fmtSel(), kbps = kbpsSel();
   const zone = dropzone({
@@ -187,19 +190,20 @@ function convertTool(mount) {
   });
   async function run() {
     if (!files.length) { status.error('Add audio files.'); return; }
-    await lamReady();
+    await lamReady(); out.clear();
+    const results = [];
     for (let i = 0; i < files.length; i++) {
       status.set(`Converting ${i + 1}/${files.length}…`); status.progress(i / files.length);
       const buf = await decode(files[i]);
-      const blob = encode(buf, fmt.value, +kbps.value);
-      downloadBlob(blob, `${stripExt(files[i].name)}.${fmt.value}`);
+      results.push({ blob: encode(buf, fmt.value, +kbps.value), name: `${stripExt(files[i].name)}.${fmt.value}` });
     }
-    status.progress(null); status.set(`Done — ${files.length} file(s).`);
+    status.progress(null); status.set(`Done — ${results.length} file(s). Preview below.`);
+    if (results.length === 1) out.show(results[0].blob, results[0].name); else out.showMany(results);
   }
   mount.append(zone, listEl,
     el('div', { class: 'controls' }, [field('Format', fmt), field('MP3 bitrate', kbps)]),
-    el('div', { class: 'actions' }, [button('Convert & download', { primary: true, onclick: run })]),
-    status.node);
+    el('div', { class: 'actions' }, [button('Convert', { primary: true, onclick: run })]),
+    status.node, out.node);
 }
 
 export default {
