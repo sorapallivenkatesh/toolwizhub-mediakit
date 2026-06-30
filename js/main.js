@@ -1,0 +1,76 @@
+/* ░░░ main.js — MediaKit workbench controller ░░░ */
+import { $, el } from './util.js';
+import imageConvert from './image.js';
+import imgTransform from './img-transform.js';
+import imgFormat from './img-format.js';
+import imgAdjust from './img-adjust.js';
+import imgCompose from './img-compose.js';
+import imgGenerate from './img-generate.js';
+import audioCat from './audio.js';
+import videoCat from './video.js';
+
+// Compose the Image category from its sub-modules (each carries a `group`).
+const IMAGE_MODULES = [imgTransform, imageConvert, imgFormat, imgAdjust, imgCompose, imgGenerate];
+const imageCat = {
+  id: 'image', label: 'Image', icon: '🖼',
+  tools: IMAGE_MODULES.flatMap((m) => m.tools.map((t) => ({ ...t, group: m.group }))),
+};
+
+const CATS = [imageCat, audioCat, videoCat];
+const findTool = (catId, toolId) => {
+  const cat = CATS.find((c) => c.id === catId);
+  return cat && { cat, tool: cat.tools.find((t) => t.id === toolId) || cat.tools[0] };
+};
+
+function dismissSplash() {
+  const splash = $('#splash');
+  if (!splash) return;
+  setTimeout(() => { splash.classList.add('is-hiding'); try { sessionStorage.setItem('mediakit:splashed', '1'); } catch (e) {} }, 900);
+  splash.addEventListener('click', () => splash.classList.add('is-hiding'));
+}
+
+function buildSidebar() {
+  const nav = $('#tool-nav');
+  nav.innerHTML = '';
+  for (const cat of CATS) {
+    let lastGroup = null;
+    nav.append(el('div', { class: 'nav-group__title' }, [el('span', { class: 'nav-group__icon' }, cat.icon), cat.label]));
+    for (const tool of cat.tools) {
+      if (tool.group && tool.group !== lastGroup) { nav.append(el('div', { class: 'nav-sub' }, tool.group)); lastGroup = tool.group; }
+      nav.append(el('a', { class: 'nav-item', href: `#${cat.id}/${tool.id}`, 'data-key': `${cat.id}/${tool.id}` }, tool.label));
+    }
+  }
+}
+
+function selectTool(catId, toolId) {
+  const found = findTool(catId, toolId);
+  if (!found) return;
+  const { cat, tool } = found;
+  document.querySelectorAll('.nav-item').forEach((a) => a.classList.toggle('is-active', a.dataset.key === `${cat.id}/${tool.id}`));
+  $('#tool-title').textContent = tool.label;
+  $('#tool-cat').textContent = `${cat.icon} ${cat.label}${tool.group ? ' · ' + tool.group : ''}`;
+  $('#tool-desc').textContent = tool.desc;
+  const note = $('#tool-note');
+  note.textContent = cat.note || '';
+  note.hidden = !cat.note;
+  const mount = $('#tool-mount');
+  mount.innerHTML = '';
+  tool.render(mount);
+  if (location.hash !== `#${cat.id}/${tool.id}`) history.replaceState(null, '', `#${cat.id}/${tool.id}`);
+}
+
+function route() {
+  const m = location.hash.match(/^#([a-z]+)\/([a-z0-9]+)$/);
+  if (m) selectTool(m[1], m[2]);
+  else selectTool(CATS[0].id, CATS[0].tools[0].id);
+}
+
+function init() {
+  dismissSplash();
+  buildSidebar();
+  window.addEventListener('hashchange', route);
+  route();
+  if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
+document.addEventListener('DOMContentLoaded', init);
