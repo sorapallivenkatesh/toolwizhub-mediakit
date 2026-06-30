@@ -1,0 +1,5 @@
+# Cross-origin isolation so ffmpeg.wasm can use SharedArrayBuffer (threaded core).
+# COEP credentialless keeps cross-origin resources (Google Fonts) working.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless

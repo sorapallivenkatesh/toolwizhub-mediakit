@@ -1,0 +1,14 @@
+{
+  "name": "toolwizhub-mediakit",
+  "version": "1.0.0",
+  "description": "MediaKit — in-browser image, audio and video tools: convert, resize, compress, cut, join. 100% local, nothing uploaded.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "site": "npx --yes serve -l 8095 .",
+    "start": "npx --yes serve -l 8095 ."
+  },
+  "keywords": ["image", "audio", "video", "converter", "mp3", "cutter", "joiner", "ffmpeg", "privacy", "toolwizhub"],
+  "license": "MIT",
+  "author": "ToolWizHub"
+}
