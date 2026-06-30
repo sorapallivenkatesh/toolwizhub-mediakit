@@ -29,16 +29,28 @@ function dismissSplash() {
   splash.addEventListener('click', () => splash.classList.add('is-hiding'));
 }
 
-function buildSidebar() {
-  const nav = $('#tool-nav');
-  nav.innerHTML = '';
+// Top category tabs (Image / Audio / Video).
+function buildTabs() {
+  const tabs = $('#cat-tabs');
+  tabs.innerHTML = '';
   for (const cat of CATS) {
-    let lastGroup = null;
-    nav.append(el('div', { class: 'nav-group__title' }, [el('span', { class: 'nav-group__icon' }, cat.icon), cat.label]));
-    for (const tool of cat.tools) {
-      if (tool.group && tool.group !== lastGroup) { nav.append(el('div', { class: 'nav-sub' }, tool.group)); lastGroup = tool.group; }
-      nav.append(el('a', { class: 'nav-item', href: `#${cat.id}/${tool.id}`, 'data-key': `${cat.id}/${tool.id}` }, tool.label));
-    }
+    tabs.append(el('button', {
+      type: 'button', class: 'cat-tab', 'data-cat': cat.id,
+      onclick: () => { const cur = (location.hash.match(/^#([a-z]+)\//) || [])[1]; if (cur !== cat.id) location.hash = `#${cat.id}/${cat.tools[0].id}`; },
+    }, [el('span', { class: 'cat-tab__icon' }, cat.icon), cat.label]));
+  }
+}
+
+// Horizontal, wrapping tool pills for the active category (grouped).
+function renderPills(catId) {
+  const cat = CATS.find((c) => c.id === catId);
+  const wrap = $('#tool-pills');
+  wrap.innerHTML = '';
+  if (!cat) return;
+  let lastGroup = null;
+  for (const tool of cat.tools) {
+    if (tool.group && tool.group !== lastGroup) { wrap.append(el('span', { class: 'pill-group' }, tool.group)); lastGroup = tool.group; }
+    wrap.append(el('a', { class: 'pill', href: `#${cat.id}/${tool.id}`, 'data-key': `${cat.id}/${tool.id}` }, tool.label));
   }
 }
 
@@ -46,7 +58,9 @@ function selectTool(catId, toolId) {
   const found = findTool(catId, toolId);
   if (!found) return;
   const { cat, tool } = found;
-  document.querySelectorAll('.nav-item').forEach((a) => a.classList.toggle('is-active', a.dataset.key === `${cat.id}/${tool.id}`));
+  document.querySelectorAll('.cat-tab').forEach((b) => b.classList.toggle('is-active', b.dataset.cat === cat.id));
+  if ($('#tool-pills').dataset.cat !== cat.id) { renderPills(cat.id); $('#tool-pills').dataset.cat = cat.id; }
+  document.querySelectorAll('.pill').forEach((a) => a.classList.toggle('is-active', a.dataset.key === `${cat.id}/${tool.id}`));
   $('#tool-title').textContent = tool.label;
   $('#tool-cat').textContent = `${cat.icon} ${cat.label}${tool.group ? ' · ' + tool.group : ''}`;
   $('#tool-desc').textContent = tool.desc;
@@ -67,7 +81,7 @@ function route() {
 
 function init() {
   dismissSplash();
-  buildSidebar();
+  buildTabs();
   window.addEventListener('hashchange', route);
   route();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
