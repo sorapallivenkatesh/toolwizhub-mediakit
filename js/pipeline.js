@@ -11,6 +11,13 @@ const PRESETS = [
   { name: 'Square thumbnail', steps: [['crop', { aspect: '1' }], ['resize', { longest: 400 }]], out: { fmt: 'jpeg', q: 72 } },
   { name: 'Grayscale + frame', steps: [['filter', { filter: 'grayscale' }], ['border', { border: 18, borderColor: '#111317', matColor: '#ffffff' }]], out: { fmt: 'jpeg', q: 88 } },
   { name: 'Photo + music → video', steps: [['addaudio', {}]], out: { fmt: 'jpeg', q: 90 } },
+  // ── Longer chains ──
+  { name: 'Vintage postcard', steps: [['filter', { filter: 'sepia' }], ['border', { pad: 8, matColor: '#f5ecd9', border: 20, borderColor: '#3a2f1b' }], ['resize', { longest: 1200 }]], out: { fmt: 'jpeg', q: 82 } },
+  { name: 'Social square + watermark', steps: [['crop', { aspect: '1' }], ['resize', { longest: 1080 }], ['watermark', { text: '@toolwizhub', size: 4, opacity: 70, position: 'br' }]], out: { fmt: 'jpeg', q: 85 } },
+  { name: 'Studio finish', steps: [['filter', { filter: 'grayscale' }], ['border', { pad: 0, matColor: '#ffffff', border: 14, borderColor: '#111317' }], ['watermark', { text: '© ToolWizHub', size: 5, opacity: 60, position: 'br' }], ['resize', { longest: 1400 }]], out: { fmt: 'jpeg', q: 88 } },
+  { name: 'Rotate · frame · compress', steps: [['rotate', { deg: '90' }], ['border', { pad: 6, matColor: '#0d0e18', border: 10, borderColor: '#22d3ee' }], ['resize', { longest: 1000 }]], out: { fmt: 'jpeg', q: 75 } },
+  { name: 'Story 9:16 + music → video', steps: [['crop', { aspect: '0.5625' }], ['resize', { longest: 1280 }], ['watermark', { text: '@toolwizhub', size: 4, opacity: 65, position: 'bl' }], ['addaudio', {}]], out: { fmt: 'jpeg', q: 90 } },
+  { name: 'Thumbnail (16:9) + mark', steps: [['crop', { aspect: '1.7778' }], ['resize', { longest: 640 }], ['watermark', { text: 'PREVIEW', size: 7, opacity: 45, position: 'c' }]], out: { fmt: 'webp', q: 78 } },
 ];
 
 export function renderPipeline(mount) {
