@@ -1,103 +1,169 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediaKit — Image, Audio &amp; Video Tools · ToolWizHub</title>
-  <meta name="description" content="Free, private media toolkit: convert/resize/compress images, cut/join/convert audio (MP3), and trim/join/convert/compress video — 100% in your browser. Nothing is uploaded." />
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MediaKit — Image, Audio &amp; Video Tools · ToolWizHub</title>
+    <meta
+      name="description"
+      content="Free, private media toolkit: convert/resize/compress images, cut/join/convert audio (MP3), and trim/join/convert video — 100% in your browser. Nothing is uploaded."
+    />
 
-  <meta property="og:title" content="MediaKit — ToolWizHub" />
-  <meta property="og:description" content="Convert images, cut & join audio/MP3, trim & convert video — all in your browser, nothing uploaded." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://mediakit.toolwizhub.com" />
-  <meta property="og:image" content="https://mediakit.toolwizhub.com/assets/logo-full.webp" />
-  <meta property="og:site_name" content="ToolWizHub" />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="MediaKit — ToolWizHub" />
-  <meta name="twitter:description" content="Image, audio & video tools that run entirely in your browser." />
-  <meta name="twitter:image" content="https://mediakit.toolwizhub.com/assets/logo-full.webp" />
+    <meta property="og:title" content="MediaKit — ToolWizHub" />
+    <meta
+      property="og:description"
+      content="Convert images, cut & join audio/MP3, trim & convert video — all in your browser, nothing uploaded."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mediakit.toolwizhub.com" />
+    <meta
+      property="og:image"
+      content="https://mediakit.toolwizhub.com/assets/logo-full.webp"
+    />
+    <meta property="og:site_name" content="ToolWizHub" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="MediaKit — ToolWizHub" />
+    <meta
+      name="twitter:description"
+      content="Image, audio & video tools that run entirely in your browser."
+    />
+    <meta
+      name="twitter:image"
+      content="https://mediakit.toolwizhub.com/assets/logo-full.webp"
+    />
 
-  <meta name="theme-color" content="#07070d" />
-  <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://mediakit.toolwizhub.com/" />
+    <meta name="theme-color" content="#07070d" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://mediakit.toolwizhub.com/" />
 
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org", "@type": "WebApplication",
-      "name": "MediaKit", "url": "https://mediakit.toolwizhub.com/",
-      "description": "In-browser image, audio and video tools: convert, resize, compress, cut, join.",
-      "applicationCategory": "MultimediaApplication", "operatingSystem": "Web browser",
-      "browserRequirements": "Requires JavaScript",
-      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
-      "publisher": { "@type": "Organization", "name": "ToolWizHub", "url": "https://toolwizhub.com" }
-    }
-  </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "MediaKit",
+        "url": "https://mediakit.toolwizhub.com/",
+        "description": "In-browser image, audio and video tools: convert, resize, compress, cut, join.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web browser",
+        "browserRequirements": "Requires JavaScript",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "publisher": {
+          "@type": "Organization",
+          "name": "ToolWizHub",
+          "url": "https://toolwizhub.com"
+        }
+      }
+    </script>
 
-  <link rel="icon" type="image/webp" href="assets/favicon.webp" />
-  <link rel="apple-touch-icon" href="assets/logo-icon.webp" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css" />
-  <script>
-    try { if (sessionStorage.getItem("mediakit:splashed")) document.documentElement.classList.add("no-splash"); } catch (e) {}
-  </script>
-</head>
-<body>
-  <div class="splash" id="splash" aria-hidden="true">
-    <div class="splash__stage">
-      <div class="splash__glow"></div>
-      <div class="splash__sparkles"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-      <img class="splash__logo" src="assets/logo-full.webp" alt="ToolWizHub" width="200" height="200" />
-      <div class="splash__tagline">MediaKit</div>
-      <div class="splash__bar"><span></span></div>
+    <link rel="icon" type="image/webp" href="assets/favicon.webp" />
+    <link rel="apple-touch-icon" href="assets/logo-icon.webp" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+    <script>
+      try {
+        if (sessionStorage.getItem("mediakit:splashed"))
+          document.documentElement.classList.add("no-splash");
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div class="splash" id="splash" aria-hidden="true">
+      <div class="splash__stage">
+        <div class="splash__glow"></div>
+        <div class="splash__sparkles">
+          <span></span><span></span><span></span><span></span><span></span
+          ><span></span>
+        </div>
+        <img
+          class="splash__logo"
+          src="assets/logo-full.webp"
+          alt="ToolWizHub"
+          width="200"
+          height="200"
+        />
+        <div class="splash__tagline">MediaKit</div>
+        <div class="splash__bar"><span></span></div>
+      </div>
     </div>
-  </div>
 
-  <div class="app">
-    <header class="appbar">
-      <a class="brand" href="https://toolwizhub.com" aria-label="ToolWizHub MediaKit">
-        <img class="brand__mark" src="assets/logo-icon.webp" alt="ToolWizHub" width="42" height="42" />
-        <span class="brand__text"><strong>ToolWizHub</strong><span>MEDIAKIT</span></span>
-      </a>
-      <span class="local-badge" title="Everything runs in your browser">🔒 100% local · no uploads</span>
-    </header>
+    <div class="shell">
+      <!-- ░ Sidebar ░ -->
+      <aside class="side">
+        <a
+          class="side__brand"
+          href="https://toolwizhub.com"
+          aria-label="ToolWizHub"
+        >
+          <img
+            src="assets/logo-icon.webp"
+            alt="ToolWizHub"
+            width="40"
+            height="40"
+          />
+          <span
+            ><strong>ToolWizHub</strong><small>Local Engine Active</small></span
+          >
+        </a>
+        <!-- <button type="button" class="side__new" id="side-new"><span class="side__new-ic">✨</span> New Project</button> -->
+        <nav class="side__nav" id="side-nav"></nav>
+      </aside>
 
-    <nav class="toolbar">
-      <div class="toolbar__row">
-        <button type="button" class="pipeline-launch" id="pipeline-launch">
-          <span class="pipeline-launch__spark">✨</span>
-          <span class="pipeline-launch__txt"><strong>Pipeline</strong><small>chain tools into a workflow</small></span>
-        </button>
-        <div class="cat-tabs" id="cat-tabs"></div>
+      <!-- ░ Main ░ -->
+      <div class="main">
+        <header class="topbar">
+          <div class="tsearch">
+            <span class="tsearch__ic">⌕</span>
+            <input
+              id="tool-search"
+              type="text"
+              placeholder="Search tools…"
+              autocomplete="off"
+              aria-label="Search tools"
+            />
+            <ul class="tsearch__results" id="search-results" hidden></ul>
+          </div>
+          <span class="status-pill">🔒 Processing: 100% Local</span>
+        </header>
+
+        <main class="content">
+          <div class="crumb" id="crumb"></div>
+          <h1 class="content__title" id="tool-title"></h1>
+          <p class="content__desc" id="tool-desc"></p>
+          <p class="content__note" id="tool-note" hidden></p>
+
+          <div class="subtabs" id="subtabs"></div>
+          <div class="subtools" id="subtools" hidden></div>
+
+          <div class="tool" id="tool-mount"></div>
+
+          <footer class="content__footer">
+            <div class="content__footer-brand">
+              <strong>ToolWizHub</strong
+              ><span>© 2026 · Privacy-first processing</span>
+            </div>
+            <div class="content__footer-links">
+              <a href="privacy.html">Privacy</a>
+              <a
+                href="https://github.com/sorapallivenkatesh/toolwizhub-mediakit"
+                target="_blank"
+                rel="noopener"
+                >GitHub</a
+              >
+              <a href="https://toolwizhub.com" target="_blank" rel="noopener"
+                >More tools</a
+              >
+            </div>
+          </footer>
+        </main>
       </div>
-      <div class="tool-pills" id="tool-pills"></div>
-    </nav>
+    </div>
 
-    <main class="work">
-      <div class="work__head">
-        <span class="work__cat" id="tool-cat"></span>
-        <h1 class="work__title" id="tool-title"></h1>
-        <p class="work__desc" id="tool-desc"></p>
-        <p class="work__note" id="tool-note" hidden></p>
-      </div>
-      <div class="tool" id="tool-mount"></div>
-    </main>
-
-    <footer class="app-footer">
-      <a class="app-footer__brand" href="https://toolwizhub.com" target="_blank" rel="noopener" title="More free tools at ToolWizHub">
-        <span class="app-footer__label">More free tools at</span>
-        <img src="assets/logo-horizontal.webp" alt="ToolWizHub" />
-      </a>
-      <p class="app-footer__credit">
-        Audio via <a href="https://github.com/zhuker/lamejs" target="_blank" rel="noopener">lamejs</a> ·
-        Video via <a href="https://github.com/ffmpegwasm/ffmpeg.wasm" target="_blank" rel="noopener">ffmpeg.wasm</a> ·
-        <a href="privacy.html">Privacy</a>
-      </p>
-    </footer>
-  </div>
-
-  <script type="module" src="js/main.js"></script>
-</body>
+    <script type="module" src="js/main.js"></script>
+  </body>
 </html>

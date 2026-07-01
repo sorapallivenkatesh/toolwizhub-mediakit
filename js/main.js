@@ -1,4 +1,4 @@
-/* ░░░ main.js — MediaKit workbench controller ░░░ */
+/* ░░░ main.js — MediaKit workbench (sidebar shell) ░░░ */
 import { $, el } from './util.js';
 import imageConvert from './image.js';
 import imgTransform from './img-transform.js';
@@ -10,89 +10,98 @@ import audioCat from './audio.js';
 import videoCat from './video.js';
 import pipelineCat from './pipeline.js';
 
-// Compose the Image category from its sub-modules (each carries a `group`).
+// Image category = its sub-modules merged (each carries a `group`).
 const IMAGE_MODULES = [imgTransform, imageConvert, imgFormat, imgAdjust, imgCompose, imgGenerate];
-const imageCat = {
-  id: 'image', label: 'Image', icon: '🖼',
-  tools: IMAGE_MODULES.flatMap((m) => m.tools.map((t) => ({ ...t, group: m.group }))),
-};
+const imageCat = { id: 'image', label: 'Image', icon: '🖼', tools: IMAGE_MODULES.flatMap((m) => m.tools.map((t) => ({ ...t, group: m.group }))) };
 
-const CATS = [imageCat, audioCat, videoCat];      // normal category tabs
-const ALL = [...CATS, pipelineCat];               // includes the standalone Pipeline
-const findTool = (catId, toolId) => {
-  const cat = ALL.find((c) => c.id === catId);
-  return cat && { cat, tool: cat.tools.find((t) => t.id === toolId) || cat.tools[0] };
-};
+// Sidebar order: Pipeline first (highlighted), then the media categories.
+const NAV = [pipelineCat, imageCat, audioCat, videoCat];
+const findTool = (catId, toolId) => { const cat = NAV.find((c) => c.id === catId); return cat && { cat, tool: cat.tools.find((t) => t.id === toolId) || cat.tools[0] }; };
+const groupsOf = (cat) => [...new Set(cat.tools.map((t) => t.group).filter(Boolean))];
 
 function dismissSplash() {
-  const splash = $('#splash');
-  if (!splash) return;
+  const splash = $('#splash'); if (!splash) return;
   setTimeout(() => { splash.classList.add('is-hiding'); try { sessionStorage.setItem('mediakit:splashed', '1'); } catch (e) {} }, 900);
   splash.addEventListener('click', () => splash.classList.add('is-hiding'));
 }
 
-// Top category tabs (Image / Audio / Video).
-function buildTabs() {
-  const tabs = $('#cat-tabs');
-  tabs.innerHTML = '';
-  for (const cat of CATS) {
-    tabs.append(el('button', {
-      type: 'button', class: 'cat-tab', 'data-cat': cat.id,
-      onclick: () => { const cur = (location.hash.match(/^#([a-z]+)\//) || [])[1]; if (cur !== cat.id) location.hash = `#${cat.id}/${cat.tools[0].id}`; },
-    }, [el('span', { class: 'cat-tab__icon' }, cat.icon), cat.label]));
+function buildSidebar() {
+  const nav = $('#side-nav'); nav.innerHTML = '';
+  for (const cat of NAV) {
+    nav.append(el('a', { class: 'nav-item', href: `#${cat.id}/${cat.tools[0].id}`, 'data-cat': cat.id },
+      [el('span', { class: 'nav-item__ic' }, cat.icon), el('span', {}, cat.label)]));
   }
 }
 
-// Horizontal, wrapping tool pills for the active category (grouped).
-function renderPills(catId) {
-  const cat = CATS.find((c) => c.id === catId);
-  const wrap = $('#tool-pills');
-  wrap.innerHTML = '';
-  if (!cat) return;
-  let lastGroup = null;
-  for (const tool of cat.tools) {
-    if (tool.group && tool.group !== lastGroup) { wrap.append(el('span', { class: 'pill-group' }, tool.group)); lastGroup = tool.group; }
-    wrap.append(el('a', { class: 'pill', href: `#${cat.id}/${tool.id}`, 'data-key': `${cat.id}/${tool.id}` }, tool.label));
+function renderSubtabs(cat, tool) {
+  const tabs = $('#subtabs'), tools = $('#subtools');
+  tabs.innerHTML = ''; tools.innerHTML = ''; tools.hidden = true;
+  const groups = groupsOf(cat);
+  if (groups.length) {
+    // Image: group tabs + a tool pill row for the active group.
+    groups.forEach((g) => {
+      const first = cat.tools.find((t) => t.group === g);
+      tabs.append(el('a', { class: 'subtab' + (g === tool.group ? ' is-active' : ''), href: `#${cat.id}/${first.id}` }, g));
+    });
+    const groupTools = cat.tools.filter((t) => t.group === tool.group);
+    if (groupTools.length > 1) {
+      tools.hidden = false;
+      groupTools.forEach((t) => tools.append(el('a', { class: 'subtool' + (t.id === tool.id ? ' is-active' : ''), href: `#${cat.id}/${t.id}` }, t.label)));
+    }
+  } else if (cat.id !== 'pipeline') {
+    // Audio / Video: tools directly as sub-tabs.
+    cat.tools.forEach((t) => tabs.append(el('a', { class: 'subtab' + (t.id === tool.id ? ' is-active' : ''), href: `#${cat.id}/${t.id}` }, t.label)));
   }
 }
 
 function selectTool(catId, toolId) {
-  const found = findTool(catId, toolId);
-  if (!found) return;
+  const found = findTool(catId, toolId); if (!found) return;
   const { cat, tool } = found;
-  const isPipeline = cat.id === 'pipeline';
-  const launch = $('#pipeline-launch');
-  if (launch) launch.classList.toggle('is-active', isPipeline);
-  document.querySelectorAll('.cat-tab').forEach((b) => b.classList.toggle('is-active', !isPipeline && b.dataset.cat === cat.id));
-  const pills = $('#tool-pills');
-  pills.hidden = isPipeline;
-  if (!isPipeline) {
-    if (pills.dataset.cat !== cat.id) { renderPills(cat.id); pills.dataset.cat = cat.id; }
-    document.querySelectorAll('.pill').forEach((a) => a.classList.toggle('is-active', a.dataset.key === `${cat.id}/${tool.id}`));
-  }
+  document.querySelectorAll('.nav-item').forEach((a) => a.classList.toggle('is-active', a.dataset.cat === cat.id));
+  renderSubtabs(cat, tool);
+  const crumbTail = tool.group || (cat.id === 'pipeline' ? 'Builder' : tool.label);
+  $('#crumb').innerHTML = `<span>${cat.label} Engine</span><span class="crumb__sep">›</span><span class="crumb__cur">${crumbTail}</span>`;
   $('#tool-title').textContent = tool.label;
-  $('#tool-cat').textContent = `${cat.icon} ${cat.label}${tool.group ? ' · ' + tool.group : ''}`;
   $('#tool-desc').textContent = tool.desc;
-  const note = $('#tool-note');
-  note.textContent = cat.note || '';
-  note.hidden = !cat.note;
-  const mount = $('#tool-mount');
-  mount.innerHTML = '';
-  tool.render(mount);
+  const note = $('#tool-note'); note.textContent = cat.note || ''; note.hidden = !cat.note;
+  document.title = `${tool.label} — MediaKit · ToolWizHub`;
+  const mount = $('#tool-mount'); mount.innerHTML = ''; tool.render(mount);
   if (location.hash !== `#${cat.id}/${tool.id}`) history.replaceState(null, '', `#${cat.id}/${tool.id}`);
 }
 
 function route() {
   const m = location.hash.match(/^#([a-z]+)\/([a-z0-9]+)$/);
-  if (m) selectTool(m[1], m[2]);
-  else selectTool(CATS[0].id, CATS[0].tools[0].id);
+  if (m) selectTool(m[1], m[2]); else selectTool(NAV[0].id, NAV[0].tools[0].id);
+}
+
+/* ── Search ────────────────────────────────────────────────── */
+function setupSearch() {
+  const input = $('#tool-search'), results = $('#search-results');
+  const ALL = NAV.flatMap((c) => c.tools.map((t) => ({ cat: c, tool: t })));
+  const close = () => { results.hidden = true; results.innerHTML = ''; };
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { close(); return; }
+    const hits = ALL.filter(({ cat, tool }) => (tool.label + ' ' + cat.label + ' ' + (tool.group || '') + ' ' + tool.desc).toLowerCase().includes(q)).slice(0, 8);
+    results.innerHTML = '';
+    if (!hits.length) { results.hidden = false; results.append(el('li', { class: 'tsearch__empty' }, 'No tools found')); return; }
+    hits.forEach(({ cat, tool }) => {
+      const li = el('li', { class: 'tsearch__opt' }, [el('span', { class: 'tsearch__opt-ic' }, cat.icon), el('span', {}, tool.label), el('span', { class: 'tsearch__opt-cat' }, cat.label)]);
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); location.hash = `#${cat.id}/${tool.id}`; input.value = ''; close(); });
+      results.append(li);
+    });
+    results.hidden = false;
+  });
+  input.addEventListener('blur', () => setTimeout(close, 150));
+  input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; close(); } });
 }
 
 function init() {
   dismissSplash();
-  buildTabs();
-  const launch = $('#pipeline-launch');
-  if (launch) launch.addEventListener('click', () => { if (!location.hash.startsWith('#pipeline')) location.hash = '#pipeline/build'; });
+  buildSidebar();
+  setupSearch();
+  const newBtn = $('#side-new');
+  if (newBtn) newBtn.addEventListener('click', () => { location.hash = '#pipeline/build'; });
   window.addEventListener('hashchange', route);
   route();
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
